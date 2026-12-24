@@ -37,6 +37,34 @@ namespace SourceGit.ViewModels
             get => _searchCommitContext;
         }
 
+        public AvaloniaList<Models.User> Authors
+        {
+            get => _authors;
+        }
+
+        public Models.User SelectedAuthor
+        {
+            get => _selectedAuthor;
+            set
+            {
+                if (SetProperty(ref _selectedAuthor, value))
+                {
+                    OnPropertyChanged(nameof(IsAuthorFilterActive));
+                    _repo.RefreshCommits();
+                }
+            }
+        }
+
+        public bool IsAuthorFilterActive
+        {
+            get => _selectedAuthor != null;
+        }
+
+        public void ClearAuthorFilter()
+        {
+            SelectedAuthor = null;
+        }
+
         public bool EnableTopoOrder
         {
             get => _repo.UIStates.EnableTopoOrderInHistory;
@@ -114,7 +142,10 @@ namespace SourceGit.ViewModels
             {
                 GenerateGraph(value);
                 if (SetProperty(ref _commits, value))
+                {
+                    MergeAuthors(value);
                     PostCommitsChanged();
+                }
             }
         }
 
@@ -238,6 +269,15 @@ namespace SourceGit.ViewModels
             _repo = repo;
             _commitDetailSharedData = new CommitDetailSharedData();
             _searchCommitContext = new SearchCommitContext(repo.FullPath, this);
+
+            Task.Run(async () =>
+            {
+                var authors = await new Commands.QueryAuthors(repo.FullPath)
+                    .GetResultAsync()
+                    .ConfigureAwait(false);
+
+                Dispatcher.UIThread.Post(() => MergeAuthors(authors));
+            });
         }
 
         public bool HasShowFlag(Models.HistoryShowFlags flag)
@@ -494,6 +534,55 @@ namespace SourceGit.ViewModels
             DetailContext = new RevisionCompare(_repo, commit, null);
         }
 
+        private void MergeAuthors(List<Models.Commit> commits)
+        {
+            var authors = new List<Models.User>(commits.Count);
+            foreach (var commit in commits)
+                authors.Add(commit.Author);
+
+            MergeAuthors(authors);
+        }
+
+        private void MergeAuthors(List<Models.User> authors)
+        {
+            var added = new List<Models.User>();
+            foreach (var author in authors)
+            {
+                if (author == null || string.IsNullOrEmpty(author.Name) && string.IsNullOrEmpty(author.Email))
+                    continue;
+
+                if (_authorKeys.Add($"{author.Name}\0{author.Email}"))
+                    added.Add(author);
+            }
+
+            if (added.Count == 0)
+                return;
+
+            added.Sort(CompareAuthors);
+
+            if (_authors.Count == 0)
+            {
+                _authors.AddRange(added);
+                return;
+            }
+
+            var index = 0;
+            foreach (var author in added)
+            {
+                while (index < _authors.Count && CompareAuthors(_authors[index], author) < 0)
+                    index++;
+
+                _authors.Insert(index, author);
+                index++;
+            }
+        }
+
+        private static int CompareAuthors(Models.User left, Models.User right)
+        {
+            var byName = string.Compare(left.Name, right.Name, StringComparison.OrdinalIgnoreCase);
+            return byName != 0 ? byName : string.Compare(left.Email, right.Email, StringComparison.OrdinalIgnoreCase);
+        }
+
         private void PostCommitsChanged()
         {
             if (_selectedCommits.Count == 0)
@@ -596,6 +685,9 @@ namespace SourceGit.ViewModels
 
         private bool _isSearchingCommits = false;
         private SearchCommitContext _searchCommitContext = null;
+        private AvaloniaList<Models.User> _authors = new AvaloniaList<Models.User>();
+        private HashSet<string> _authorKeys = new HashSet<string>();
+        private Models.User _selectedAuthor = null;
 
         private GridLength _leftArea = new(1, GridUnitType.Star);
         private GridLength _rightArea = new(1, GridUnitType.Star);

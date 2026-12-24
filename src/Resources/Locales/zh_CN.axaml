@@ -533,6 +533,9 @@
   <x:String x:Key="Text.GotoLine.Range" xml:space="preserve">行 {0} - {1}</x:String>
   <x:String x:Key="Text.GotoRevisionSelector" xml:space="preserve">选择前往的提交</x:String>
   <x:String x:Key="Text.Histories.AdvancedOptions" xml:space="preserve">高级设置</x:String>
+  <x:String x:Key="Text.Histories.AuthorFilter.AllAuthors" xml:space="preserve">全部作者</x:String>
+  <x:String x:Key="Text.Histories.AuthorFilter.Clear" xml:space="preserve">清除作者筛选</x:String>
+  <x:String x:Key="Text.Histories.AuthorFilter.ToolTip" xml:space="preserve">按作者筛选提交记录</x:String>
   <x:String x:Key="Text.Histories.Header.Author" xml:space="preserve">作者</x:String>
   <x:String x:Key="Text.Histories.Header.AuthorTime" xml:space="preserve">修改时间</x:String>
   <x:String x:Key="Text.Histories.Header.CommitTime" xml:space="preserve">提交时间</x:String>

@@ -523,6 +523,12 @@ namespace SourceGit.Views
             _resizingAuthorColumn = false;
         }
 
+        private void OnClearAuthorFilter(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is ViewModels.Histories histories)
+                histories.ClearAuthorFilter();
+        }
+
         private void OnOpenAdvancedOptions(object sender, RoutedEventArgs e)
         {
             if (sender is not Button button)

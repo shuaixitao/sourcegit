@@ -1358,6 +1358,13 @@ namespace SourceGit.ViewModels
                     .Append(Preferences.Instance.MaxHistoryCommits)
                     .Append(' ');
 
+                var author = _histories?.SelectedAuthor;
+                if (author != null)
+                {
+                    var pattern = $"^{author.Name.EscapeForBRE()} <{author.Email.EscapeForBRE()}>";
+                    builder.Append("--author=").Append(pattern.Quoted()).Append(' ');
+                }
+
                 if (_uiStates.FocusOnCurrentBranch)
                 {
                     var upstream = await new Commands.QueryUpstreamOfCurrentBranch(FullPath)

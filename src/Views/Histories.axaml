@@ -249,7 +249,7 @@
               PointerPressed="OnCommitListHeaderPointerPressed"
               PointerReleased="OnCommitListHeaderPointerReleased">
         <StackPanel Orientation="Horizontal"
-                    Height="18"
+                    Height="22"
                     Margin="4,0,0,0"
                     VerticalAlignment="Center"
                     Spacing="6">
@@ -271,6 +271,56 @@
                   ToolTip.Tip="{DynamicResource Text.Histories.AdvancedOptions}">
             <Path Width="12" Height="12"
                   Data="{StaticResource Icons.Settings2}"/>
+          </Button>
+
+          <ComboBox Width="160" Height="20" MinHeight="20"
+                    Padding="8,0,0,0"
+                    FontSize="12"
+                    VerticalAlignment="Center"
+                    HorizontalContentAlignment="Left"
+                    BorderBrush="{DynamicResource Brush.Border2}"
+                    MaxDropDownHeight="320"
+                    PlaceholderText="{DynamicResource Text.Histories.AuthorFilter.AllAuthors}"
+                    ToolTip.Tip="{DynamicResource Text.Histories.AuthorFilter.ToolTip}"
+                    ItemsSource="{Binding Authors, Mode=OneWay}"
+                    SelectedItem="{Binding SelectedAuthor, Mode=TwoWay}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="m:User">
+                <Grid ColumnDefinitions="20,*,Auto" Background="Transparent">
+                  <v:Avatar Grid.Column="0"
+                            Width="16" Height="16"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center"
+                            User="{Binding}"
+                            IsHitTestVisible="False"/>
+                  <TextBlock Grid.Column="1"
+                             Text="{Binding Name}"
+                             VerticalAlignment="Center"
+                             TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Grid.Column="2"
+                             Margin="8,0,0,0"
+                             Text="{Binding Email}"
+                             FontSize="11"
+                             Foreground="{DynamicResource Brush.FG2}"
+                             VerticalAlignment="Center"/>
+                </Grid>
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+            <ComboBox.SelectionBoxItemTemplate>
+              <DataTemplate x:DataType="m:User">
+                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+              </DataTemplate>
+            </ComboBox.SelectionBoxItemTemplate>
+          </ComboBox>
+
+          <Button Classes="icon_button"
+                  Width="18" Height="18"
+                  HorizontalAlignment="Left" VerticalAlignment="Center"
+                  IsVisible="{Binding IsAuthorFilterActive, Mode=OneWay}"
+                  Click="OnClearAuthorFilter"
+                  ToolTip.Tip="{DynamicResource Text.Histories.AuthorFilter.Clear}">
+            <Path Width="10" Height="10"
+                  Data="{StaticResource Icons.Close}"/>
           </Button>
         </StackPanel>
       </Border>
