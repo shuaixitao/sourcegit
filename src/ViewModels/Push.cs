@@ -169,6 +169,29 @@ namespace SourceGit.ViewModels
 
         public override async Task<bool> Sure()
         {
+            // Focused-directories push guard: warn when commits about to be
+            // pushed touch files outside the focused directories (they may
+            // have been committed outside SourceGit). Only checked when the
+            // branch has an upstream to compare against.
+            var focusedDirs = _repo.Settings.FocusedDirectories;
+            if (Models.FocusedDirectories.IsEnabled(focusedDirs) &&
+                _selectedLocalBranch != null &&
+                !string.IsNullOrEmpty(_selectedLocalBranch.Upstream) &&
+                !_selectedLocalBranch.IsUpstreamGone)
+            {
+                var range = $"{_selectedLocalBranch.Upstream}..{_selectedLocalBranch.Name}";
+                var files = await new Commands.QueryFilesChangedInCommits(_repo.FullPath, range).GetResultAsync();
+                var outside = files.FindAll(f => !Models.FocusedDirectories.IsFocused(f, focusedDirs));
+                if (outside.Count > 0)
+                {
+                    var examples = string.Join("\n", outside.GetRange(0, Math.Min(5, outside.Count)));
+                    var msg = App.Text("WorkingCopy.FocusedDirectories.PushOutsideWarning", outside.Count, examples);
+                    var sure = await App.AskConfirmAsync(msg);
+                    if (!sure)
+                        return false;
+                }
+            }
+
             using var lockWatcher = _repo.LockWatcher();
             ProgressDescription = $"Push {_selectedLocalBranch.Name} -> {_selectedRemoteBranch.FriendlyName} ...";
 

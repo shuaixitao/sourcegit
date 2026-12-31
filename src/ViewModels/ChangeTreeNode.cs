@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 
@@ -15,6 +15,11 @@ namespace SourceGit.ViewModels
         public bool IsFolder
         {
             get => Change == null;
+        }
+
+        public bool IsOutsideFocused
+        {
+            get => Change is { IsOutsideFocused: true };
         }
 
         public bool ShowConflictMarker

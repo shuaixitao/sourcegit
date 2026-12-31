@@ -48,6 +48,18 @@ namespace SourceGit.Models
             set;
         } = "---";
 
+        public AvaloniaList<string> FocusedDirectories
+        {
+            get;
+            set;
+        } = [];
+
+        public bool ShowHiddenChanges
+        {
+            get;
+            set;
+        } = false;
+
         public AvaloniaList<CommitTemplate> CommitTemplates
         {
             get;

@@ -1511,9 +1511,12 @@ namespace SourceGit.ViewModels
                             Interlocked.CompareExchange(ref _pendingRefreshWorkingCopyChanges, 0, 0) == 0)
                         {
                             _workingCopy.SetData(changes);
-                            LocalChangesCount = changes.Count;
+                            // Badge/dirty state counts focused (or conflicted) changes only
+                            // when focused-directories filtering is enabled.
+                            var focusedCount = changes.FindAll(c => !c.IsOutsideFocused).Count;
+                            LocalChangesCount = focusedCount;
                             OnPropertyChanged(nameof(InProgressContext));
-                            GetOwnerPage()?.ChangeDirtyState(Models.DirtyState.HasLocalChanges, changes.Count == 0);
+                            GetOwnerPage()?.ChangeDirtyState(Models.DirtyState.HasLocalChanges, focusedCount == 0);
                         }
 
                         if (Interlocked.Exchange(ref _pendingRefreshWorkingCopyChanges, 0) != 0)

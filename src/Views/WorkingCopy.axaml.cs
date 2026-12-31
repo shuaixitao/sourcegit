@@ -409,6 +409,7 @@ namespace SourceGit.Views
                 else
                 {
                     var stage = new MenuItem();
+                    stage.IsEnabled = !change.IsOutsideFocused;
                     stage.Header = App.Text("FileCM.Stage");
                     stage.Icon = this.CreateMenuIcon("Icons.File.Add");
                     stage.Tag = "Enter/Space";
@@ -420,6 +421,7 @@ namespace SourceGit.Views
                     };
 
                     var discard = new MenuItem();
+                    discard.IsEnabled = !change.IsOutsideFocused;
                     discard.Header = App.Text("FileCM.Discard");
                     discard.Icon = this.CreateMenuIcon("Icons.Undo");
                     discard.Tag = "Back/Delete";
@@ -431,6 +433,7 @@ namespace SourceGit.Views
                     };
 
                     var stash = new MenuItem();
+                    stash.IsEnabled = !change.IsOutsideFocused;
                     stash.Header = App.Text("FileCM.Stash");
                     stash.Icon = this.CreateMenuIcon("Icons.Stashes.Add");
                     stash.Click += (_, e) =>
@@ -816,6 +819,7 @@ namespace SourceGit.Views
                 }
 
                 var stage = new MenuItem();
+                stage.IsEnabled = changes.Exists(c => !c.IsOutsideFocused);
                 stage.Header = App.Text("FileCM.StageMulti", changes.Count);
                 stage.Icon = this.CreateMenuIcon("Icons.File.Add");
                 stage.Tag = "Enter/Space";
@@ -827,6 +831,7 @@ namespace SourceGit.Views
                 };
 
                 var discard = new MenuItem();
+                discard.IsEnabled = changes.Exists(c => !c.IsOutsideFocused);
                 discard.Header = App.Text("FileCM.DiscardMulti", changes.Count);
                 discard.Icon = this.CreateMenuIcon("Icons.Undo");
                 discard.Tag = "Back/Delete";
@@ -838,6 +843,7 @@ namespace SourceGit.Views
                 };
 
                 var stash = new MenuItem();
+                stash.IsEnabled = changes.Exists(c => !c.IsOutsideFocused);
                 stash.Header = App.Text("FileCM.StashMulti", changes.Count);
                 stash.Icon = this.CreateMenuIcon("Icons.Stashes.Add");
                 stash.Click += (_, e) =>

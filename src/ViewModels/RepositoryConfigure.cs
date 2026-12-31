@@ -141,6 +141,23 @@ namespace SourceGit.ViewModels
             set => _repo.Settings.PreferredOpenAIService = value;
         }
 
+        public AvaloniaList<string> FocusedDirectories
+        {
+            get => _repo.Settings.FocusedDirectories;
+        }
+
+        public string SelectedFocusedDirectory
+        {
+            get => _selectedFocusedDirectory;
+            set => SetProperty(ref _selectedFocusedDirectory, value);
+        }
+
+        public string NewFocusedDirectory
+        {
+            get => _newFocusedDirectory;
+            set => SetProperty(ref _newFocusedDirectory, value);
+        }
+
         public AvaloniaList<Models.CustomAction> CustomActions
         {
             get => _repo.Settings.CustomActions;
@@ -247,6 +264,26 @@ namespace SourceGit.ViewModels
             SelectedIssueTracker = null;
         }
 
+        public void AddFocusedDirectory()
+        {
+            var normalized = Models.FocusedDirectories.Normalize(_newFocusedDirectory);
+            if (normalized == null)
+                return;
+
+            if (!_repo.Settings.FocusedDirectories.Contains(normalized))
+                _repo.Settings.FocusedDirectories.Add(normalized);
+
+            SelectedFocusedDirectory = normalized;
+            NewFocusedDirectory = string.Empty;
+        }
+
+        public void RemoveSelectedFocusedDirectory()
+        {
+            if (_selectedFocusedDirectory != null)
+                _repo.Settings.FocusedDirectories.Remove(_selectedFocusedDirectory);
+            SelectedFocusedDirectory = null;
+        }
+
         public void AddNewCustomAction()
         {
             SelectedCustomAction = _repo.Settings.AddNewCustomAction();
@@ -272,7 +309,21 @@ namespace SourceGit.ViewModels
 
         public async Task SaveAsync()
         {
+            // Re-normalize/dedupe in case the list was edited elsewhere.
+            var dirs = _repo.Settings.FocusedDirectories;
+            var normalized = new List<string>();
+            foreach (var dir in dirs)
+            {
+                var n = Models.FocusedDirectories.Normalize(dir);
+                if (n != null && !normalized.Contains(n))
+                    normalized.Add(n);
+            }
+            dirs.Clear();
+            dirs.AddRange(normalized);
+
             _repo.Settings.Save();
+            _repo.WorkingCopy.RefreshFocusedFilter();
+            _repo.RefreshWorkingCopyChanges();
 
             await SetIfChangedAsync("user.name", UserName, "");
             await SetIfChangedAsync("user.email", UserEmail, "");
@@ -353,5 +404,7 @@ namespace SourceGit.ViewModels
         private Models.CommitTemplate _selectedCommitTemplate = null;
         private Models.IssueTracker _selectedIssueTracker = null;
         private Models.CustomAction _selectedCustomAction = null;
+        private string _selectedFocusedDirectory = null;
+        private string _newFocusedDirectory = string.Empty;
     }
 }

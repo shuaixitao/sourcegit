@@ -1,4 +1,4 @@
-<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+﻿<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <ResourceDictionary.MergedDictionaries>
     <ResourceInclude Source="avares://SourceGit/Resources/Locales/en_US.axaml"/>
   </ResourceDictionary.MergedDictionaries>
@@ -1121,4 +1121,15 @@
   <x:String x:Key="Text.Worktree.Remove" xml:space="preserve">移除工作树</x:String>
   <x:String x:Key="Text.Worktree.Unlock" xml:space="preserve">解除工作树锁定</x:String>
   <x:String x:Key="Text.Yes" xml:space="preserve">好的</x:String>
+  <x:String x:Key="Text.Configure.FocusedDirectories" xml:space="preserve">关心的目录</x:String>
+  <x:String x:Key="Text.Configure.FocusedDirectories.Tip" xml:space="preserve">只有关心目录（相对于仓库根目录）内的变更会显示、可暂存、可提交。目录外的变更会被隐藏，且永远不能暂存或提交；在本地变更区的眼睛开关可以置灰查看它们。留空表示不启用。</x:String>
+  <x:String x:Key="Text.Configure.FocusedDirectories.Placeholder" xml:space="preserve">相对目录，如 src/MyProject</x:String>
+  <x:String x:Key="Text.Configure.FocusedDirectories.Add" xml:space="preserve">添加</x:String>
+  <x:String x:Key="Text.Configure.FocusedDirectories.Remove" xml:space="preserve">移除</x:String>
+  <x:String x:Key="Text.WorkingCopy.FocusedDirectories.ShowHidden" xml:space="preserve">显示关心目录外的隐藏变更（只读）</x:String>
+  <x:String x:Key="Text.WorkingCopy.FocusedDirectories.OutsideStagedBlocked" xml:space="preserve">已阻止提交：暂存区有 {0} 个文件在关心目录之外。已将它们置灰显示，请先取消暂存再提交。</x:String>
+  <x:String x:Key="Text.WorkingCopy.FocusedDirectories.PushOutsideWarning" xml:space="preserve">待推送提交中有 {0} 个文件在关心目录之外，例如：
+{1}
+
+仍要推送吗？</x:String>
 </ResourceDictionary>

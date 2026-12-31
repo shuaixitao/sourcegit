@@ -1,4 +1,4 @@
-<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+﻿<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <x:String x:Key="Text.About" xml:space="preserve">About</x:String>
   <x:String x:Key="Text.About.Menu" xml:space="preserve">About SourceGit</x:String>
   <x:String x:Key="Text.About.ReleaseDate" xml:space="preserve">Release Date: {0}</x:String>
@@ -1117,4 +1117,15 @@ Manually add a branch/tag history filter will disable this feature automatically
   <x:String x:Key="Text.Worktree.Remove" xml:space="preserve">Remove</x:String>
   <x:String x:Key="Text.Worktree.Unlock" xml:space="preserve">Unlock</x:String>
   <x:String x:Key="Text.Yes" xml:space="preserve">YES</x:String>
+  <x:String x:Key="Text.Configure.FocusedDirectories" xml:space="preserve">Focused Directories</x:String>
+  <x:String x:Key="Text.Configure.FocusedDirectories.Tip" xml:space="preserve">Only changes inside these directories (relative to the repository root) are shown, stageable and committable. Changes elsewhere are hidden and can never be staged or committed; use the eye toggle in Local Changes to inspect them greyed-out. Leave empty to disable.</x:String>
+  <x:String x:Key="Text.Configure.FocusedDirectories.Placeholder" xml:space="preserve">Relative directory, e.g. src/MyProject</x:String>
+  <x:String x:Key="Text.Configure.FocusedDirectories.Add" xml:space="preserve">Add</x:String>
+  <x:String x:Key="Text.Configure.FocusedDirectories.Remove" xml:space="preserve">Remove</x:String>
+  <x:String x:Key="Text.WorkingCopy.FocusedDirectories.ShowHidden" xml:space="preserve">SHOW HIDDEN CHANGES OUTSIDE FOCUSED DIRECTORIES (READ-ONLY)</x:String>
+  <x:String x:Key="Text.WorkingCopy.FocusedDirectories.OutsideStagedBlocked" xml:space="preserve">Commit blocked: {0} staged file(s) are outside the focused directories. They are now shown greyed-out; unstage them before committing.</x:String>
+  <x:String x:Key="Text.WorkingCopy.FocusedDirectories.PushOutsideWarning" xml:space="preserve">{0} file(s) in the commits to be pushed are outside the focused directories, e.g.:
+{1}
+
+Push anyway?</x:String>
 </ResourceDictionary>

@@ -1,4 +1,4 @@
-<v:ChromelessWindow xmlns="https://github.com/avaloniaui"
+﻿<v:ChromelessWindow xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
                     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -551,6 +551,47 @@
                      Text="{DynamicResource Text.Configure.OpenAI.Preferred.Tip}"
                      TextWrapping="Wrap"
                      Foreground="{DynamicResource Brush.FG2}"/>
+        </Grid>
+      </TabItem>
+      <TabItem>
+        <TabItem.Header>
+          <TextBlock Classes="tab_header" Text="{DynamicResource Text.Configure.FocusedDirectories}"/>
+        </TabItem.Header>
+
+        <Grid Margin="16,8,16,16" RowDefinitions="Auto,*,Auto" Height="300">
+          <TextBlock Grid.Row="0"
+                     Text="{DynamicResource Text.Configure.FocusedDirectories.Tip}"
+                     TextWrapping="Wrap"
+                     Foreground="{DynamicResource Brush.FG2}"/>
+
+          <ListBox Grid.Row="1"
+                   Margin="0,8,0,8"
+                   BorderThickness="1" BorderBrush="{DynamicResource Brush.Border2}"
+                   Background="{DynamicResource Brush.Contents}"
+                   ItemsSource="{Binding FocusedDirectories}"
+                   SelectedItem="{Binding SelectedFocusedDirectory, Mode=TwoWay}"/>
+
+          <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto">
+            <TextBox Grid.Column="0"
+                     Height="28"
+                     CornerRadius="3"
+                     Watermark="{DynamicResource Text.Configure.FocusedDirectories.Placeholder}"
+                     Text="{Binding NewFocusedDirectory, Mode=TwoWay}"/>
+            <Button Grid.Column="1"
+                    Classes="flat"
+                    Height="28"
+                    Margin="8,0,0,0"
+                    Padding="12,0"
+                    Content="{DynamicResource Text.Configure.FocusedDirectories.Add}"
+                    Command="{Binding AddFocusedDirectory}"/>
+            <Button Grid.Column="2"
+                    Classes="flat"
+                    Height="28"
+                    Margin="8,0,0,0"
+                    Padding="12,0"
+                    Content="{DynamicResource Text.Configure.FocusedDirectories.Remove}"
+                    Command="{Binding RemoveSelectedFocusedDirectory}"/>
+          </Grid>
         </Grid>
       </TabItem>
     </TabControl>

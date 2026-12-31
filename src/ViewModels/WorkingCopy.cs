@@ -26,6 +26,35 @@ namespace SourceGit.ViewModels
             }
         }
 
+        public bool IsFocusedFilterEnabled => Models.FocusedDirectories.IsEnabled(_repo.Settings.FocusedDirectories);
+
+        public bool ShowHiddenChanges
+        {
+            get => _repo.Settings.ShowHiddenChanges;
+            set
+            {
+                if (_repo.Settings.ShowHiddenChanges != value)
+                {
+                    _repo.Settings.ShowHiddenChanges = value;
+                    _repo.Settings.Save();
+                    OnPropertyChanged();
+                    RefreshFocusedFilter();
+                }
+            }
+        }
+
+        public int HiddenChangesCount
+        {
+            get => _hiddenChangesCount;
+            private set
+            {
+                if (SetProperty(ref _hiddenChangesCount, value))
+                    OnPropertyChanged(nameof(HiddenChangesCountInfo));
+            }
+        }
+
+        public string HiddenChangesCountInfo => _hiddenChangesCount > 0 ? _hiddenChangesCount.ToString() : string.Empty;
+
         public bool HasRemotes
         {
             get => _hasRemotes;
@@ -111,7 +140,7 @@ namespace SourceGit.ViewModels
                     }
 
                     Staged = GetStagedChanges(_cached);
-                    VisibleStaged = GetVisibleChanges(_staged);
+                    VisibleStaged = GetVisibleStagedChanges(_staged);
                     SelectedStaged = new(null);
                 }
             }
@@ -133,8 +162,8 @@ namespace SourceGit.ViewModels
                     if (_isLoadingData)
                         return;
 
-                    VisibleUnstaged = GetVisibleChanges(_unstaged);
-                    VisibleStaged = GetVisibleChanges(_staged);
+                    VisibleUnstaged = GetVisibleUnstagedChanges();
+                    VisibleStaged = GetVisibleStagedChanges(_staged);
                     SelectedUnstaged = new(null);
                     SelectedStaged = new(null);
                 }
@@ -250,9 +279,18 @@ namespace SourceGit.ViewModels
             _repo = repo;
         }
 
-        public void SetData(List<Models.Change> changes)
+        public void RefreshFocusedFilter()
         {
-            if (!IsChanged(_cached, changes))
+            OnPropertyChanged(nameof(IsFocusedFilterEnabled));
+            OnPropertyChanged(nameof(ShowHiddenChanges));
+            SetData(_cached, true);
+        }
+
+        public void SetData(List<Models.Change> changes, bool force = false)
+        {
+            MarkFocusedState(changes);
+
+            if (!force && !IsChanged(_cached, changes))
             {
                 if (_useAmend)
                 {
@@ -306,12 +344,15 @@ namespace SourceGit.ViewModels
             {
                 if (c.WorkTree != Models.ChangeState.None)
                 {
-                    unstaged.Add(c);
-
                     if (c.IsConflicted)
                         conflicts.Add(c);
 
-                    if (noFilter || c.Path.Contains(_filter, StringComparison.OrdinalIgnoreCase))
+                    // Operational list: focused (or conflicted) changes only.
+                    if (!c.IsOutsideFocused)
+                        unstaged.Add(c);
+
+                    var visible = !c.IsOutsideFocused || ShowHiddenChanges;
+                    if (visible && (noFilter || c.Path.Contains(_filter, StringComparison.OrdinalIgnoreCase)))
                     {
                         visibleUnstaged.Add(c);
                         if (lastSelectedUnstaged.Contains(c.Path))
@@ -329,7 +370,7 @@ namespace SourceGit.ViewModels
             }
 
             var staged = GetStagedChanges(changes);
-            var visibleStaged = GetVisibleChanges(staged);
+            var visibleStaged = GetVisibleStagedChanges(staged, changes);
             var selectedStaged = new List<Models.Change>();
             if (_selectedStaged is { Count: > 0 })
             {
@@ -368,6 +409,9 @@ namespace SourceGit.ViewModels
 
         public async Task StageChangesAsync(List<Models.Change> changes, Models.Change next)
         {
+            // Focused-directories defense: outside changes can never be staged
+            // (conflicted ones are never marked outside, so resolution still works).
+            changes = changes.FindAll(c => !c.IsOutsideFocused);
             var canStaged = await GetCanStageChangesAsync(changes);
             var count = canStaged.Count;
             if (count == 0)
@@ -461,12 +505,28 @@ namespace SourceGit.ViewModels
 
         public void DiscardAllChanges()
         {
-            if (_repo.CanCreatePopup())
+            if (!_repo.CanCreatePopup())
+                return;
+
+            if (IsFocusedFilterEnabled)
+            {
+                // Never discard outside the focused directories: limit
+                // "discard all" to the focused unstaged changes.
+                if (_unstaged.Count > 0)
+                    _repo.ShowPopup(new Discard(_repo, new List<Models.Change>(_unstaged), null));
+            }
+            else
+            {
                 _repo.ShowPopup(new Discard(_repo));
+            }
         }
 
         public void Discard(List<Models.Change> changes, Models.Change next)
         {
+            changes = changes.FindAll(c => !c.IsOutsideFocused);
+            if (changes.Count == 0)
+                return;
+
             if (_repo.CanCreatePopup())
                 _repo.ShowPopup(new Discard(_repo, changes, next));
         }
@@ -679,6 +739,20 @@ namespace SourceGit.ViewModels
                     return;
             }
 
+            if (IsFocusedFilterEnabled)
+            {
+                var outsideStaged = _cached.FindAll(c => c.IsOutsideFocused && c.Index != Models.ChangeState.None);
+                if (outsideStaged.Count > 0)
+                {
+                    // Block the commit: the index contains changes outside the
+                    // focused directories (staged before the filter was set up).
+                    // Reveal them greyed-out so the user can unstage them.
+                    ShowHiddenChanges = true;
+                    _repo.SendNotification(App.Text("WorkingCopy.FocusedDirectories.OutsideStagedBlocked", outsideStaged.Count), true);
+                    return;
+                }
+            }
+
             if (!string.IsNullOrEmpty(_filter) && _staged.Count > _visibleStaged.Count)
             {
                 var msg = App.Text("WorkingCopy.ConfirmCommitWithFilter", _staged.Count, _visibleStaged.Count, _staged.Count - _visibleStaged.Count);
@@ -756,6 +830,51 @@ namespace SourceGit.ViewModels
             return visible;
         }
 
+        private void MarkFocusedState(List<Models.Change> changes)
+        {
+            var dirs = _repo.Settings.FocusedDirectories;
+            var hidden = 0;
+            foreach (var c in changes)
+            {
+                c.IsOutsideFocused = Models.FocusedDirectories.IsOutside(c, dirs);
+                if (c.IsOutsideFocused)
+                    hidden++;
+            }
+            HiddenChangesCount = hidden;
+            OnPropertyChanged(nameof(IsFocusedFilterEnabled));
+        }
+
+        private List<Models.Change> GetVisibleUnstagedChanges()
+        {
+            var all = new List<Models.Change>();
+            foreach (var c in _cached)
+            {
+                if (c.WorkTree == Models.ChangeState.None)
+                    continue;
+                if (c.IsOutsideFocused && !ShowHiddenChanges)
+                    continue;
+                all.Add(c);
+            }
+            return GetVisibleChanges(all);
+        }
+
+        private List<Models.Change> GetVisibleStagedChanges(List<Models.Change> staged, List<Models.Change> cached = null)
+        {
+            if (!ShowHiddenChanges || !IsFocusedFilterEnabled || _useAmend)
+                return GetVisibleChanges(staged);
+
+            // Reveal outside staged changes (greyed) alongside focused ones,
+            // e.g. so pre-existing outside staged files can be unstaged.
+            var all = new List<Models.Change>(staged);
+            foreach (var c in cached ?? _cached)
+            {
+                if (c.IsOutsideFocused && c.Index != Models.ChangeState.None)
+                    all.Add(c);
+            }
+            all.Sort((l, r) => Models.NumericSort.Compare(l.Path, r.Path));
+            return GetVisibleChanges(all);
+        }
+
         private async Task<List<Models.Change>> GetCanStageChangesAsync(List<Models.Change> changes)
         {
             if (!HasUnsolvedConflicts)
@@ -789,6 +908,10 @@ namespace SourceGit.ViewModels
             if (_useAmend)
             {
                 var changes = new Commands.QueryStagedChangesWithAmend(_repo.FullPath).GetResult();
+                var dirs = _repo.Settings.FocusedDirectories;
+                foreach (var c in changes)
+                    c.IsOutsideFocused = Models.FocusedDirectories.IsOutside(c, dirs);
+                changes.RemoveAll(c => c.IsOutsideFocused);
                 changes.Sort((l, r) => Models.NumericSort.Compare(l.Path, r.Path));
                 return changes;
             }
@@ -796,7 +919,7 @@ namespace SourceGit.ViewModels
             var rs = new List<Models.Change>();
             foreach (var c in cached)
             {
-                if (c.Index != Models.ChangeState.None)
+                if (c.Index != Models.ChangeState.None && !c.IsOutsideFocused)
                     rs.Add(c);
             }
             return rs;
@@ -984,6 +1107,7 @@ namespace SourceGit.ViewModels
         private bool _useAmend = false;
         private bool _resetAuthor = false;
         private bool _hasRemotes = false;
+        private int _hiddenChangesCount = 0;
         private List<Models.Change> _cached = [];
         private List<Models.Change> _unstaged = [];
         private List<Models.Change> _visibleUnstaged = [];

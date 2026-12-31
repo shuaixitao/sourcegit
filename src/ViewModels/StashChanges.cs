@@ -46,7 +46,8 @@ namespace SourceGit.ViewModels
         public StashChanges(Repository repo, List<Models.Change> selectedChanges)
         {
             _repo = repo;
-            _changes = selectedChanges;
+            // Focused-directories defense: never stash outside changes.
+            _changes = selectedChanges?.FindAll(c => !c.IsOutsideFocused);
         }
 
         public override async Task<bool> Sure()
@@ -61,7 +62,18 @@ namespace SourceGit.ViewModels
             var keepIndex = mode == DealWithChangesAfterStashing.KeepIndex;
             bool succ;
 
-            if (_changes == null)
+            if (_changes == null && Models.FocusedDirectories.IsEnabled(_repo.Settings.FocusedDirectories))
+            {
+                // Stash-all under focused-directories filtering: only focused changes.
+                var all = await new Commands.QueryLocalChanges(_repo.FullPath, IncludeUntracked)
+                    .Use(log)
+                    .GetResultAsync();
+                var dirs = _repo.Settings.FocusedDirectories;
+                var focused = all.FindAll(c => !Models.FocusedDirectories.IsOutside(c, dirs) &&
+                    (!OnlyStaged || (c.Index != Models.ChangeState.None && c.Index != Models.ChangeState.Untracked)));
+                succ = await StashWithChangesAsync(focused, keepIndex, log);
+            }
+            else if (_changes == null)
             {
                 if (OnlyStaged)
                 {

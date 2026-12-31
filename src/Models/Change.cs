@@ -49,6 +49,10 @@
         public ConflictReason ConflictReason { get; set; } = ConflictReason.None;
 
         public bool IsConflicted => WorkTree == ChangeState.Conflicted;
+
+        // Set by WorkingCopy when focused-directories filtering is enabled:
+        // true for changes outside every focused directory (never for conflicts).
+        public bool IsOutsideFocused { get; set; } = false;
         public string ConflictMarker => CONFLICT_MARKERS[(int)ConflictReason];
         public string ConflictDesc => CONFLICT_DESCS[(int)ConflictReason];
 
